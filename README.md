@@ -90,6 +90,28 @@ In code, `builder.AddFilter<TjiddeLoggerProvider>("MyCompany.MyApp", LogLevel.De
 
 `TjiddeLoggerOptions.MinimumLevel` and `CategoryMinimumLevels` (`TjiddeLogger:MinimumLevel`, `TjiddeLogger:CategoryMinimumLevels`) are obsolete and will be removed in a future major version. They still work: the `Logging` filter runs first, then Tjidde's own filter, so an entry must pass both and the stricter level wins. Move these values to `Logging:Tjidde:LogLevel`.
 
+**Defaults:** without any filter Tjidde.Logging writes everything from `Trace` up (`MinimumLevel` is `Trace`), as in every earlier version. In practice `Logging:LogLevel:Default` (usually `Information` in `appsettings.json`) decides what reaches the logger.
+
+#### Recommended framework filters
+
+Entity Framework Core logs every SQL query at `Information`, and ASP.NET Core and `HttpClient` log a few lines per request. `UseRecommendedFilters()` (or `"TjiddeLogger": { "ApplyRecommendedFilters": true }`) puts these categories on `Warning`:
+
+| Category (and everything below it) | Level |
+|---|---|
+| `Microsoft.EntityFrameworkCore` | `Warning` |
+| `Microsoft.AspNetCore` | `Warning` |
+| `System.Net.Http` | `Warning` |
+
+```csharp
+builder.Logging.AddTjiddeLogger(o => o.UseRecommendedFilters());
+```
+
+- It is opt-in; without it nothing changes.
+- Categories match by namespace prefix, like `Logging:LogLevel`: the longest prefix wins and `Default` is the fallback (`My.App` matches `My.App.Service`, not `My.Application`).
+- A level you set for the category yourself in `CategoryMinimumLevels` always takes precedence, and a recommended level never makes a category more verbose than your `Default`/`MinimumLevel`.
+- Like every Tjidde filter it runs after the `Logging` filters (`Logging:LogLevel`, `AddFilter`): an entry must pass both, so the stricter one wins. `Logging:LogLevel:Microsoft.EntityFrameworkCore = Debug` therefore does not bring the SQL back while the recommended filters are on; turn them off for that.
+- The filters apply to the console, the log file and the sinks alike.
+
 ### Accessors and DI (recommended)
 
 The logger reads the customer context and the runtime masked keys through two DI abstractions: `ICustomerContextAccessor` and `IMaskedKeysAccessor`. For testable code, use these instead of the static classes:
@@ -188,7 +210,7 @@ Output:
 
 ## Sinks: writing to more than the console
 
-The console is the default destination. Extra destinations implement `ILogSink` (namespace `Tjidde.Logging.Sinks`) and receive every entry as an immutable `TjiddeLogEntry`: `Timestamp`, `Level`, `EventId`, `Category`, `ClassName`, `MethodName`, `Customer`, `Message`, `FormattedException`, `RenderedLine` (text or JSON, as on the console), `OutputFormat` and `IsMetrics`. All text in the entry is masked; it never contains unmasked values.
+The console is the default destination; for log files there is a built-in file sink (see [Writing to files](#writing-to-files)). Extra destinations implement `ILogSink` (namespace `Tjidde.Logging.Sinks`) and receive every entry as an immutable `TjiddeLogEntry`: `Timestamp`, `Level`, `EventId`, `Category`, `ClassName`, `MethodName`, `Customer`, `Message`, `FormattedException`, `RenderedLine` (text or JSON, as on the console), `OutputFormat` and `IsMetrics`. All text in the entry is masked; it never contains unmasked values.
 
 ```csharp
 builder.Logging
@@ -212,6 +234,73 @@ public sealed class MyFileSink : ILogSink
 - A sink must not take `ILogger<T>` in its constructor (circular dependency).
 - `InMemoryLogSink` keeps the newest `Capacity` entries (default 1000), with `GetSnapshot()`, `Count`, `Clear()` and the events `EntryAdded` and `Cleared`. Useful for UIs and tests.
 - Set `WriteToConsole = false` (or `"TjiddeLogger": { "WriteToConsole": false }`) to write only to the sinks, for example in a desktop or terminal UI. It applies immediately when the options reload.
+
+---
+
+## Writing to files
+
+Tjidde.Logging can also write its lines to rolling log files: the same lines as the console (text or JSON, without colors), masked in the same way before they are written, so nothing unmasked ever reaches the disk. It is off by default.
+
+Example for a short-lived console CLI started by cron:
+
+```csharp
+services.AddLogging(l => l.AddTjiddeLogger(o =>
+{
+    o.UseRecommendedFilters();
+    o.File.Enabled = true;
+    o.File.Directory = "/var/log/runningcoach";
+    o.File.FileNamePrefix = "ai-worker";
+    o.File.RollingInterval = RollingInterval.Day;
+    o.File.MaxFileSizeBytes = 20 * 1024 * 1024;
+    o.File.RetainedFileMaxAge = TimeSpan.FromDays(30);
+}));
+
+// ... do the work ...
+
+// Dispose the ServiceProvider at the end of the run: it writes the pending lines and closes the file.
+```
+
+This writes `/var/log/runningcoach/ai-worker-2026-12-03.log`, then `ai-worker-2026-12-03_001.log` when that file reaches 20 MB, then `ai-worker-2026-12-04.log` after midnight, and deletes files of this prefix that were last written more than 30 days ago. The console output stays as it is (`o.File.WriteToConsole = false` turns it off), so there is no need to redirect stdout with `>>` any more.
+
+The same from configuration (environment variables work too: `TjiddeLogger__File__Directory=/var/log/runningcoach`, handy in Docker):
+
+```json
+{
+  "TjiddeLogger": {
+    "ApplyRecommendedFilters": true,
+    "File": {
+      "Enabled": true,
+      "Directory": "/var/log/runningcoach",
+      "FileNamePrefix": "api",
+      "RollingInterval": "Day",
+      "MaxFileSizeBytes": 20971520,
+      "RetainedFileMaxAge": "30.00:00:00"
+    }
+  }
+}
+```
+
+```csharp
+builder.Logging.AddTjiddeLogger(builder.Configuration);   // binds the "TjiddeLogger" section
+```
+
+How it works:
+
+- **Rotation without a timer.** On every write the sink decides which file the line belongs to, from the line's timestamp (`RollingInterval`: `None`, `Hour`, `Day`, `Week`, `Month`) and the current file size (`MaxFileSizeBytes`). Short processes therefore roll over correctly, and a new run continues in the current file of its period (in the newest numbered file, as long as it is not full). The period is in local time unless `UseUtcTimestamp` is set (the same as the timestamps in the lines); `File.UseUtcForFileNames` overrides that.
+- **File names:** `{prefix}.log` (`None`), `{prefix}-2026-12-03-14.log` (`Hour`), `{prefix}-2026-12-03.log` (`Day`), `{prefix}-2026-W49.log` (`Week`, ISO-8601), `{prefix}-2026-12.log` (`Month`); after the size limit `_001`, `_002`, ... A single line larger than the limit is still written, to a file of its own.
+- **Retention** (`RetainedFileMaxAge`, `RetainedFileCountLimit`, `RetainedTotalSizeBytes`) runs when the logger starts and after every rotation, never in a background loop. It only deletes files that match the prefix and the naming pattern above, never other files in the directory, and never the current file. When a file cannot be deleted (in use, no permission), one warning goes to standard error and logging continues.
+- **Same queue as the console.** Lines are written on the logger's background thread; disposing the `ServiceProvider` (or process exit) writes the pending lines and closes the file, so the last line of a short run is not lost.
+- **Failures never reach the application.** The directory is created when it does not exist. When the file cannot be written (no permission, disk full), the entry goes to the console instead and one warning goes to standard error; writing to the file is retried every 30 seconds.
+- **Validation at startup.** Invalid file options (for example `Enabled` without `Directory`, or a negative size) throw an `OptionsValidationException` that lists every problem as soon as the logger is created. An invalid configuration reload is ignored with a warning on standard error; logging continues with the previous options.
+
+### Several processes, one directory
+
+Two processes may write to the same file at the same time, for example a cron run that is still busy when the next one starts. Files are opened with `FileShare.ReadWrite | FileShare.Delete`, and every line (an exception with its stack trace included) is appended with a single write while holding a system-wide named mutex for the directory and prefix, so lines never interleave or overwrite each other.
+
+Limitations:
+
+- The mutex works between processes **on the same machine** (on Linux: in the same container or with a shared `/tmp`). Processes in different containers that share a volume, or on different machines with a network share, can each decide to start a new file at nearly the same moment, so a file can end up slightly over `MaxFileSizeBytes`, and lines may interleave on file systems without atomic appends.
+- **Tip:** give every application its own `FileNamePrefix` (`api`, `ai-worker`, `scheduler`). Then the processes do not share files at all, and retention of one application never touches the files of another.
 
 ---
 
@@ -245,6 +334,23 @@ YYYY-MM-DD: HH:mm:ss: [LEVEL] Class=>ClassName Method=>MethodName: Client=>Custo
 | `AdditionalSensitiveKeys` | `IList<string>` | `[]` | Extra keys to treat as sensitive |
 | `MinimumLevel` *(obsolete)* | `LogLevel` | `Trace` | Use `Logging:Tjidde:LogLevel` instead; will be removed in a future major version |
 | `CategoryMinimumLevels` *(obsolete)* | `IDictionary<string, LogLevel>` | `{}` | Use `Logging:Tjidde:LogLevel` instead; will be removed in a future major version |
+| `ApplyRecommendedFilters` | `bool` | `false` | Put `Microsoft.EntityFrameworkCore`, `Microsoft.AspNetCore` and `System.Net.Http` on `Warning`; also `UseRecommendedFilters()` |
+| `File` | `TjiddeFileLoggerOptions` | disabled | Rolling log files, see below and [Writing to files](#writing-to-files) |
+
+`File` (`TjiddeLogger:File`):
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `Enabled` | `bool` | `false` | Write entries to files |
+| `Directory` | `string?` | — | Directory for the files (required when enabled; created if missing; relative to the application directory) |
+| `FileNamePrefix` | `string` | `log` | Start of every file name, for example `ai-worker` |
+| `WriteToConsole` | `bool` | `true` | Also write to the console while the file sink is on (together with the top-level `WriteToConsole`) |
+| `RollingInterval` | `RollingInterval` | `Day` | `None`, `Hour`, `Day`, `Week` or `Month` |
+| `MaxFileSizeBytes` | `long?` | `null` (no limit) | Start a numbered file (`_001`) when a file would grow beyond this size |
+| `UseUtcForFileNames` | `bool?` | `null` | Period in UTC or local time; `null` follows `UseUtcTimestamp` |
+| `RetainedFileMaxAge` | `TimeSpan?` | `null` | Delete files last written longer ago than this |
+| `RetainedFileCountLimit` | `int?` | `null` | Keep at most this many files (current file included) |
+| `RetainedTotalSizeBytes` | `long?` | `null` | Keep at most this many bytes in total (current file included) |
 
 ---
 

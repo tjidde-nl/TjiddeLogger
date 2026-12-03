@@ -13,8 +13,9 @@
 9. [Scopes](#scopes)
 10. [Metrics-regels](#metrics-regels)
 11. [Sinks](#sinks)
-12. [CI/CD (GitHub Actions)](#cicd-github-actions)
-13. [Toekomstige ontwikkelingen](#toekomstige-ontwikkelingen)
+12. [Logbestanden](#logbestanden)
+13. [CI/CD (GitHub Actions)](#cicd-github-actions)
+14. [Toekomstige ontwikkelingen](#toekomstige-ontwikkelingen)
 
 ---
 
@@ -293,6 +294,8 @@ builder.Logging.AddTjiddeLogger(options =>
 | `EnableSensitiveDataMasking` | `bool` | `true` | Schakelt automatische maskering van gevoelige waarden in. |
 | `MaskPlaceholder` | `string` | `[REDACTED]` | De tekst waarmee gemaskeerde waarden worden vervangen. |
 | `AdditionalSensitiveKeys` | `IList<string>` | `[]` | Extra eigenschapsnamen die als gevoelig worden beschouwd. |
+| `ApplyRecommendedFilters` | `bool` | `false` | Zet `Microsoft.EntityFrameworkCore`, `Microsoft.AspNetCore` en `System.Net.Http` op `Warning`; ook via `UseRecommendedFilters()`. Eigen `CategoryMinimumLevels` gaan voor. |
+| `File` | `TjiddeFileLoggerOptions` | uit | Rollende logbestanden. Zie [Logbestanden](#logbestanden). |
 
 ### JSON-uitvoermodus (`OutputFormat = Json`)
 
@@ -639,6 +642,35 @@ Bewaart de nieuwste `Capacity` regels (standaard 1000) en laat de oudste vallen.
 ### Console uitzetten
 
 `WriteToConsole = false` schrijft alleen naar de sinks, bijvoorbeeld in een desktop- of terminal-UI waar console-uitvoer ongewenst is. Het kan in `appsettings.json` (`"TjiddeLogger": { "WriteToConsole": false }`) en geldt direct wanneer de opties herladen.
+
+---
+
+## Logbestanden
+
+Naast de console kan Tjidde.Logging naar rollende logbestanden schrijven: dezelfde regels (tekst of JSON, zonder kleuren), op dezelfde manier gemaskeerd vóór het schrijven, dus er komt nooit iets ongemaskeerd op schijf. Standaard staat dit uit.
+
+```csharp
+services.AddLogging(l => l.AddTjiddeLogger(o =>
+{
+    o.UseRecommendedFilters();                  // EF Core, ASP.NET Core en HttpClient op Warning
+    o.File.Enabled = true;
+    o.File.Directory = "/var/log/runningcoach";
+    o.File.FileNamePrefix = "ai-worker";
+    o.File.RollingInterval = RollingInterval.Day;
+    o.File.MaxFileSizeBytes = 20 * 1024 * 1024;
+    o.File.RetainedFileMaxAge = TimeSpan.FromDays(30);
+}));
+```
+
+Of via configuratie (sectie `TjiddeLogger:File`, dus ook als environment variable, bijvoorbeeld `TjiddeLogger__File__Directory` in Docker).
+
+- **Rotatie zonder timer:** bij elke regel bepaalt de sink het bestand uit de tijdstempel van de regel (`RollingInterval`: `None`, `Hour`, `Day`, `Week`, `Month`) en de huidige grootte (`MaxFileSizeBytes`, daarna `_001`, `_002`, ...). Een korte cron-run gaat verder in het lopende bestand van die periode.
+- **Retentie** (`RetainedFileMaxAge`, `RetainedFileCountLimit`, `RetainedTotalSizeBytes`) draait bij het opstarten en na elke rotatie, verwijdert alleen bestanden van het eigen prefix-patroon en nooit het actieve bestand.
+- **Flush bij dispose:** de regels gaan via dezelfde achtergrondqueue als de console; het disposen van de `ServiceProvider` schrijft alles weg en sluit het bestand.
+- **Nooit een exception:** de map wordt aangemaakt als die niet bestaat; lukt schrijven niet, dan gaat de regel naar de console met één waarschuwing op stderr.
+- **Meerdere processen:** elke regel wordt in één write aan het eind van het bestand gezet onder een systeembrede named mutex, zodat regels van twee processen op dezelfde machine nooit door elkaar lopen. Over containers of machines heen kan een bestand net over `MaxFileSizeBytes` gaan. Tip: geef elke app een eigen `FileNamePrefix`.
+
+Zie de README (sectie *Writing to files*) voor alle opties.
 
 ---
 
