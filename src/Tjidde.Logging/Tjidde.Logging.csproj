@@ -31,7 +31,7 @@
     <!-- Package validation: dotnet pack fails on a breaking change compared with the last
          published version (downloaded from nuget.org). Raise the baseline after every release. -->
     <EnablePackageValidation>true</EnablePackageValidation>
-    <PackageValidationBaselineVersion>1.0.1</PackageValidationBaselineVersion>
+    <PackageValidationBaselineVersion>2.1.0</PackageValidationBaselineVersion>
   </PropertyGroup>
 
   <!--
@@ -81,7 +81,7 @@ Full changelog: $(_ChangelogUrl)</PackageReleaseNotes>
   </ItemGroup>
 
   <!--
-    Public API tracking: PublicAPI.Shipped.txt holds the API of the last published release (1.0.1),
+    Public API tracking: PublicAPI.Shipped.txt holds the API of the last published release (2.1.0),
     PublicAPI.Unshipped.txt everything added since. Every public API change must be recorded
     there (RS0016/RS0017); move Unshipped to Shipped after a release.
   -->
