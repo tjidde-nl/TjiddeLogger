@@ -3,7 +3,9 @@
 All notable changes to Tjidde.Logging are listed here, newest first.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
-## [2.1.0] - 2026-12-03
+## [2.1.1] - 2026-12-03
+
+The first release with the changes below; 2.1.0 was never published.
 
 ### Added
 - File sink: `TjiddeLoggerOptions.File` (`TjiddeFileLoggerOptions`, configuration section `TjiddeLogger:File`, so also environment variables such as `TjiddeLogger__File__Directory`) writes the same lines as the console, masked before they are written, to rolling log files. Off by default (`Enabled = false`); `File.WriteToConsole` (default `true`) keeps the console output. Options: `Directory`, `FileNamePrefix`, `RollingInterval` (`None`, `Hour`, `Day`, `Week`, `Month`; new enum `RollingInterval`), `MaxFileSizeBytes` (numbered files `_001`, `_002`, ... within a period), `UseUtcForFileNames` (default: follows `UseUtcTimestamp`), `RetainedFileMaxAge`, `RetainedFileCountLimit` and `RetainedTotalSizeBytes`.

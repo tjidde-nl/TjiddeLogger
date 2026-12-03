@@ -1,5 +1,10 @@
 #nullable enable
+const Tjidde.Logging.Extensions.MetricsLoggerExtensions.MetricsEventIdValue = 10000 -> int
+const Tjidde.Logging.Extensions.MetricsLoggerExtensions.MetricsEventName = "Metrics" -> string!
+const Tjidde.Logging.Sinks.InMemoryLogSink.DefaultCapacity = 1000 -> int
+override Tjidde.Logging.Sinks.TjiddeLogEntry.ToString() -> string!
 static readonly Tjidde.Logging.Extensions.MetricsLoggerExtensions.Metrics -> Microsoft.Extensions.Logging.LogLevel
+static readonly Tjidde.Logging.Extensions.MetricsLoggerExtensions.MetricsEventId -> Microsoft.Extensions.Logging.EventId
 static Tjidde.Logging.Context.CustomerContext.Clear() -> void
 static Tjidde.Logging.Context.CustomerContext.Current.get -> string?
 static Tjidde.Logging.Context.CustomerContext.Set(string? customerIdentifier) -> void
@@ -7,16 +12,21 @@ static Tjidde.Logging.Extensions.MethodScopeLoggerExtensions.BeginMethodScope(th
 static Tjidde.Logging.Extensions.MetricsLoggerExtensions.LogMetrics(this Microsoft.Extensions.Logging.ILogger! logger, Microsoft.Extensions.Logging.EventId eventId, string! message, params object?[]! args) -> void
 static Tjidde.Logging.Extensions.MetricsLoggerExtensions.LogMetrics(this Microsoft.Extensions.Logging.ILogger! logger, string! message, params object?[]! args) -> void
 static Tjidde.Logging.Extensions.MetricsLoggerExtensions.LogMetrics(this Microsoft.Extensions.Logging.ILogger! logger, System.Exception? exception, string! message, params object?[]! args) -> void
+static Tjidde.Logging.Extensions.TjiddeLoggingBuilderExtensions.AddTjiddeInMemorySink(this Microsoft.Extensions.Logging.ILoggingBuilder! builder, int capacity = 1000) -> Microsoft.Extensions.Logging.ILoggingBuilder!
 static Tjidde.Logging.Extensions.TjiddeLoggingBuilderExtensions.AddTjiddeLogger(this Microsoft.Extensions.Logging.ILoggingBuilder! builder) -> Microsoft.Extensions.Logging.ILoggingBuilder!
 static Tjidde.Logging.Extensions.TjiddeLoggingBuilderExtensions.AddTjiddeLogger(this Microsoft.Extensions.Logging.ILoggingBuilder! builder, Microsoft.Extensions.Configuration.IConfiguration! configuration, string! sectionPath = "TjiddeLogger") -> Microsoft.Extensions.Logging.ILoggingBuilder!
 static Tjidde.Logging.Extensions.TjiddeLoggingBuilderExtensions.AddTjiddeLogger(this Microsoft.Extensions.Logging.ILoggingBuilder! builder, Microsoft.Extensions.Configuration.IConfigurationSection! configurationSection) -> Microsoft.Extensions.Logging.ILoggingBuilder!
 static Tjidde.Logging.Extensions.TjiddeLoggingBuilderExtensions.AddTjiddeLogger(this Microsoft.Extensions.Logging.ILoggingBuilder! builder, System.Action<Tjidde.Logging.Options.TjiddeLoggerOptions!>! configure) -> Microsoft.Extensions.Logging.ILoggingBuilder!
+static Tjidde.Logging.Extensions.TjiddeLoggingBuilderExtensions.AddTjiddeSink<TSink>(this Microsoft.Extensions.Logging.ILoggingBuilder! builder) -> Microsoft.Extensions.Logging.ILoggingBuilder!
+static Tjidde.Logging.Extensions.TjiddeLoggingBuilderExtensions.AddTjiddeSink<TSink>(this Microsoft.Extensions.Logging.ILoggingBuilder! builder, TSink! sink) -> Microsoft.Extensions.Logging.ILoggingBuilder!
+static Tjidde.Logging.Extensions.TjiddeLoggingBuilderExtensions.UseIsolatedMaskedKeys(this Microsoft.Extensions.Logging.ILoggingBuilder! builder) -> Microsoft.Extensions.Logging.ILoggingBuilder!
 static Tjidde.Logging.Extensions.TjiddeLoggingBuilderExtensions.UseTjiddeJsonFormat(this Microsoft.Extensions.Logging.ILoggingBuilder! builder) -> Microsoft.Extensions.Logging.ILoggingBuilder!
 static Tjidde.Logging.Extensions.TjiddeLoggingBuilderExtensions.UseTjiddeTextFormat(this Microsoft.Extensions.Logging.ILoggingBuilder! builder) -> Microsoft.Extensions.Logging.ILoggingBuilder!
 static Tjidde.Logging.Masking.MaskedKeysContext.Add(params string![]! keys) -> void
 static Tjidde.Logging.Masking.MaskedKeysContext.Clear() -> void
 static Tjidde.Logging.Masking.MaskedKeysContext.GetKeys() -> System.Collections.Generic.IReadOnlyCollection<string!>!
 static Tjidde.Logging.Masking.MaskedKeysContext.Remove(params string![]! keys) -> void
+static Tjidde.Logging.Options.TjiddeLoggerOptions.RecommendedFilters.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Microsoft.Extensions.Logging.LogLevel>!
 Tjidde.Logging.Context.AsyncLocalCustomerContextAccessor
 Tjidde.Logging.Context.AsyncLocalCustomerContextAccessor.AsyncLocalCustomerContextAccessor() -> void
 Tjidde.Logging.Context.AsyncLocalCustomerContextAccessor.GetCustomerContext() -> string?
@@ -36,6 +46,8 @@ Tjidde.Logging.Logging.TjiddeLoggerProvider.CreateLogger(string! categoryName) -
 Tjidde.Logging.Logging.TjiddeLoggerProvider.Dispose() -> void
 Tjidde.Logging.Logging.TjiddeLoggerProvider.SetScopeProvider(Microsoft.Extensions.Logging.IExternalScopeProvider! scopeProvider) -> void
 Tjidde.Logging.Logging.TjiddeLoggerProvider.TjiddeLoggerProvider(Microsoft.Extensions.Options.IOptionsMonitor<Tjidde.Logging.Options.TjiddeLoggerOptions!>! optionsMonitor, Tjidde.Logging.Context.ICustomerContextAccessor! customerContextAccessor, Tjidde.Logging.Masking.IMaskedKeysAccessor! maskedKeysAccessor) -> void
+Tjidde.Logging.Logging.TjiddeLoggerProvider.TjiddeLoggerProvider(Microsoft.Extensions.Options.IOptionsMonitor<Tjidde.Logging.Options.TjiddeLoggerOptions!>! optionsMonitor, Tjidde.Logging.Context.ICustomerContextAccessor! customerContextAccessor, Tjidde.Logging.Masking.IMaskedKeysAccessor! maskedKeysAccessor, System.TimeProvider! timeProvider) -> void
+Tjidde.Logging.Logging.TjiddeLoggerProvider.TjiddeLoggerProvider(Microsoft.Extensions.Options.IOptionsMonitor<Tjidde.Logging.Options.TjiddeLoggerOptions!>! optionsMonitor, Tjidde.Logging.Context.ICustomerContextAccessor! customerContextAccessor, Tjidde.Logging.Masking.IMaskedKeysAccessor! maskedKeysAccessor, System.TimeProvider! timeProvider, System.Collections.Generic.IEnumerable<Tjidde.Logging.Sinks.ILogSink!>? sinks) -> void
 Tjidde.Logging.Masking.GlobalMaskedKeysAccessor
 Tjidde.Logging.Masking.GlobalMaskedKeysAccessor.GetKeys() -> System.Collections.Generic.IReadOnlyCollection<string!>!
 Tjidde.Logging.Masking.GlobalMaskedKeysAccessor.GlobalMaskedKeysAccessor() -> void
@@ -47,21 +59,59 @@ Tjidde.Logging.Masking.ISensitiveDataMasker.MaskDictionary(System.Collections.Ge
 Tjidde.Logging.Masking.ISensitiveDataMasker.MaskMessage(string! message) -> string!
 Tjidde.Logging.Masking.ISensitiveDataMasker.MaskValue(string! key, string! value) -> string!
 Tjidde.Logging.Masking.MaskedKeysContext
+Tjidde.Logging.Masking.MaskedKeysStore
+Tjidde.Logging.Masking.MaskedKeysStore.Add(params string![]! keys) -> void
+Tjidde.Logging.Masking.MaskedKeysStore.Clear() -> void
+Tjidde.Logging.Masking.MaskedKeysStore.GetKeys() -> System.Collections.Generic.IReadOnlyCollection<string!>!
+Tjidde.Logging.Masking.MaskedKeysStore.MaskedKeysStore() -> void
+Tjidde.Logging.Masking.MaskedKeysStore.Remove(params string![]! keys) -> void
 Tjidde.Logging.Masking.SensitiveDataMasker
 Tjidde.Logging.Masking.SensitiveDataMasker.IsSensitiveKey(string! key) -> bool
 Tjidde.Logging.Masking.SensitiveDataMasker.MaskDictionary(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, object?>>! properties) -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
 Tjidde.Logging.Masking.SensitiveDataMasker.MaskMessage(string! message) -> string!
 Tjidde.Logging.Masking.SensitiveDataMasker.MaskValue(string! key, string! value) -> string!
 Tjidde.Logging.Masking.SensitiveDataMasker.SensitiveDataMasker(string! placeholder = "[REDACTED]", System.Collections.Generic.IEnumerable<string!>? additionalKeys = null, System.Collections.Generic.IEnumerable<string!>? dynamicKeys = null) -> void
+Tjidde.Logging.Options.RollingInterval
+Tjidde.Logging.Options.RollingInterval.Day = 2 -> Tjidde.Logging.Options.RollingInterval
+Tjidde.Logging.Options.RollingInterval.Hour = 1 -> Tjidde.Logging.Options.RollingInterval
+Tjidde.Logging.Options.RollingInterval.Month = 4 -> Tjidde.Logging.Options.RollingInterval
+Tjidde.Logging.Options.RollingInterval.None = 0 -> Tjidde.Logging.Options.RollingInterval
+Tjidde.Logging.Options.RollingInterval.Week = 3 -> Tjidde.Logging.Options.RollingInterval
+Tjidde.Logging.Options.TjiddeFileLoggerOptions
+Tjidde.Logging.Options.TjiddeFileLoggerOptions.Directory.get -> string?
+Tjidde.Logging.Options.TjiddeFileLoggerOptions.Directory.set -> void
+Tjidde.Logging.Options.TjiddeFileLoggerOptions.Enabled.get -> bool
+Tjidde.Logging.Options.TjiddeFileLoggerOptions.Enabled.set -> void
+Tjidde.Logging.Options.TjiddeFileLoggerOptions.FileNamePrefix.get -> string!
+Tjidde.Logging.Options.TjiddeFileLoggerOptions.FileNamePrefix.set -> void
+Tjidde.Logging.Options.TjiddeFileLoggerOptions.MaxFileSizeBytes.get -> long?
+Tjidde.Logging.Options.TjiddeFileLoggerOptions.MaxFileSizeBytes.set -> void
+Tjidde.Logging.Options.TjiddeFileLoggerOptions.RetainedFileCountLimit.get -> int?
+Tjidde.Logging.Options.TjiddeFileLoggerOptions.RetainedFileCountLimit.set -> void
+Tjidde.Logging.Options.TjiddeFileLoggerOptions.RetainedFileMaxAge.get -> System.TimeSpan?
+Tjidde.Logging.Options.TjiddeFileLoggerOptions.RetainedFileMaxAge.set -> void
+Tjidde.Logging.Options.TjiddeFileLoggerOptions.RetainedTotalSizeBytes.get -> long?
+Tjidde.Logging.Options.TjiddeFileLoggerOptions.RetainedTotalSizeBytes.set -> void
+Tjidde.Logging.Options.TjiddeFileLoggerOptions.RollingInterval.get -> Tjidde.Logging.Options.RollingInterval
+Tjidde.Logging.Options.TjiddeFileLoggerOptions.RollingInterval.set -> void
+Tjidde.Logging.Options.TjiddeFileLoggerOptions.TjiddeFileLoggerOptions() -> void
+Tjidde.Logging.Options.TjiddeFileLoggerOptions.UseUtcForFileNames.get -> bool?
+Tjidde.Logging.Options.TjiddeFileLoggerOptions.UseUtcForFileNames.set -> void
+Tjidde.Logging.Options.TjiddeFileLoggerOptions.WriteToConsole.get -> bool
+Tjidde.Logging.Options.TjiddeFileLoggerOptions.WriteToConsole.set -> void
 Tjidde.Logging.Options.TjiddeLoggerOptions
 Tjidde.Logging.Options.TjiddeLoggerOptions.AdditionalSensitiveKeys.get -> System.Collections.Generic.IList<string!>!
 Tjidde.Logging.Options.TjiddeLoggerOptions.AdditionalSensitiveKeys.set -> void
+Tjidde.Logging.Options.TjiddeLoggerOptions.ApplyRecommendedFilters.get -> bool
+Tjidde.Logging.Options.TjiddeLoggerOptions.ApplyRecommendedFilters.set -> void
 Tjidde.Logging.Options.TjiddeLoggerOptions.CategoryMinimumLevels.get -> System.Collections.Generic.IDictionary<string!, Microsoft.Extensions.Logging.LogLevel>!
 Tjidde.Logging.Options.TjiddeLoggerOptions.CategoryMinimumLevels.set -> void
 Tjidde.Logging.Options.TjiddeLoggerOptions.EnableOpenTelemetryExport.get -> bool
 Tjidde.Logging.Options.TjiddeLoggerOptions.EnableOpenTelemetryExport.set -> void
 Tjidde.Logging.Options.TjiddeLoggerOptions.EnableSensitiveDataMasking.get -> bool
 Tjidde.Logging.Options.TjiddeLoggerOptions.EnableSensitiveDataMasking.set -> void
+Tjidde.Logging.Options.TjiddeLoggerOptions.File.get -> Tjidde.Logging.Options.TjiddeFileLoggerOptions!
+Tjidde.Logging.Options.TjiddeLoggerOptions.File.set -> void
 Tjidde.Logging.Options.TjiddeLoggerOptions.IncludeInnerExceptions.get -> bool
 Tjidde.Logging.Options.TjiddeLoggerOptions.IncludeInnerExceptions.set -> void
 Tjidde.Logging.Options.TjiddeLoggerOptions.IncludeScopes.get -> bool
@@ -81,6 +131,48 @@ Tjidde.Logging.Options.TjiddeLoggerOptions.OutputFormat.set -> void
 Tjidde.Logging.Options.TjiddeLoggerOptions.ResolveMethodNameFromStackTrace.get -> bool
 Tjidde.Logging.Options.TjiddeLoggerOptions.ResolveMethodNameFromStackTrace.set -> void
 Tjidde.Logging.Options.TjiddeLoggerOptions.TjiddeLoggerOptions() -> void
+Tjidde.Logging.Options.TjiddeLoggerOptions.UseRecommendedFilters() -> Tjidde.Logging.Options.TjiddeLoggerOptions!
+Tjidde.Logging.Options.TjiddeLoggerOptions.UseUtcTimestamp.get -> bool
+Tjidde.Logging.Options.TjiddeLoggerOptions.UseUtcTimestamp.set -> void
+Tjidde.Logging.Options.TjiddeLoggerOptions.WriteToConsole.get -> bool
+Tjidde.Logging.Options.TjiddeLoggerOptions.WriteToConsole.set -> void
 Tjidde.Logging.Options.TjiddeLogOutputFormat
 Tjidde.Logging.Options.TjiddeLogOutputFormat.Json = 1 -> Tjidde.Logging.Options.TjiddeLogOutputFormat
 Tjidde.Logging.Options.TjiddeLogOutputFormat.Text = 0 -> Tjidde.Logging.Options.TjiddeLogOutputFormat
+Tjidde.Logging.Sinks.ILogSink
+Tjidde.Logging.Sinks.ILogSink.Write(Tjidde.Logging.Sinks.TjiddeLogEntry! entry) -> void
+Tjidde.Logging.Sinks.InMemoryLogSink
+Tjidde.Logging.Sinks.InMemoryLogSink.Capacity.get -> int
+Tjidde.Logging.Sinks.InMemoryLogSink.Clear() -> void
+Tjidde.Logging.Sinks.InMemoryLogSink.Cleared -> System.EventHandler?
+Tjidde.Logging.Sinks.InMemoryLogSink.Count.get -> int
+Tjidde.Logging.Sinks.InMemoryLogSink.EntryAdded -> System.EventHandler<Tjidde.Logging.Sinks.TjiddeLogEntry!>?
+Tjidde.Logging.Sinks.InMemoryLogSink.GetSnapshot() -> System.Collections.Generic.IReadOnlyList<Tjidde.Logging.Sinks.TjiddeLogEntry!>!
+Tjidde.Logging.Sinks.InMemoryLogSink.InMemoryLogSink() -> void
+Tjidde.Logging.Sinks.InMemoryLogSink.InMemoryLogSink(int capacity) -> void
+Tjidde.Logging.Sinks.InMemoryLogSink.Write(Tjidde.Logging.Sinks.TjiddeLogEntry! entry) -> void
+Tjidde.Logging.Sinks.TjiddeLogEntry
+Tjidde.Logging.Sinks.TjiddeLogEntry.Category.get -> string!
+Tjidde.Logging.Sinks.TjiddeLogEntry.Category.init -> void
+Tjidde.Logging.Sinks.TjiddeLogEntry.ClassName.get -> string!
+Tjidde.Logging.Sinks.TjiddeLogEntry.ClassName.init -> void
+Tjidde.Logging.Sinks.TjiddeLogEntry.Customer.get -> string?
+Tjidde.Logging.Sinks.TjiddeLogEntry.Customer.init -> void
+Tjidde.Logging.Sinks.TjiddeLogEntry.EventId.get -> Microsoft.Extensions.Logging.EventId
+Tjidde.Logging.Sinks.TjiddeLogEntry.EventId.init -> void
+Tjidde.Logging.Sinks.TjiddeLogEntry.FormattedException.get -> string?
+Tjidde.Logging.Sinks.TjiddeLogEntry.FormattedException.init -> void
+Tjidde.Logging.Sinks.TjiddeLogEntry.IsMetrics.get -> bool
+Tjidde.Logging.Sinks.TjiddeLogEntry.Level.get -> Microsoft.Extensions.Logging.LogLevel
+Tjidde.Logging.Sinks.TjiddeLogEntry.Level.init -> void
+Tjidde.Logging.Sinks.TjiddeLogEntry.Message.get -> string!
+Tjidde.Logging.Sinks.TjiddeLogEntry.Message.init -> void
+Tjidde.Logging.Sinks.TjiddeLogEntry.MethodName.get -> string?
+Tjidde.Logging.Sinks.TjiddeLogEntry.MethodName.init -> void
+Tjidde.Logging.Sinks.TjiddeLogEntry.OutputFormat.get -> Tjidde.Logging.Options.TjiddeLogOutputFormat
+Tjidde.Logging.Sinks.TjiddeLogEntry.OutputFormat.init -> void
+Tjidde.Logging.Sinks.TjiddeLogEntry.RenderedLine.get -> string!
+Tjidde.Logging.Sinks.TjiddeLogEntry.RenderedLine.init -> void
+Tjidde.Logging.Sinks.TjiddeLogEntry.Timestamp.get -> System.DateTimeOffset
+Tjidde.Logging.Sinks.TjiddeLogEntry.Timestamp.init -> void
+Tjidde.Logging.Sinks.TjiddeLogEntry.TjiddeLogEntry() -> void
