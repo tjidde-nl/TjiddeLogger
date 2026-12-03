@@ -122,4 +122,48 @@ public sealed class TjiddeLoggerOptions
     /// These are matched case-insensitively against structured log property names and message fragments.
     /// </summary>
     public IList<string> AdditionalSensitiveKeys { get; set; } = new List<string>();
+
+    /// <summary>
+    /// The levels <see cref="ApplyRecommendedFilters"/> applies: <c>Microsoft.EntityFrameworkCore</c>,
+    /// <c>Microsoft.AspNetCore</c> and <c>System.Net.Http</c> at <see cref="LogLevel.Warning"/>.
+    /// </summary>
+    public static IReadOnlyDictionary<string, LogLevel> RecommendedFilters => RecommendedFiltersView;
+
+    internal static readonly Dictionary<string, LogLevel> RecommendedFilterLevels =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Microsoft.EntityFrameworkCore"] = LogLevel.Warning,
+            ["Microsoft.AspNetCore"] = LogLevel.Warning,
+            ["System.Net.Http"] = LogLevel.Warning
+        };
+
+    private static readonly System.Collections.ObjectModel.ReadOnlyDictionary<string, LogLevel> RecommendedFiltersView =
+        new(RecommendedFilterLevels);
+
+    /// <summary>
+    /// Whether the <see cref="RecommendedFilters"/> apply: framework categories that log a line per SQL query or
+    /// HTTP request (Entity Framework Core, ASP.NET Core, <c>HttpClient</c>) only log warnings and errors.
+    /// Matched by namespace prefix, like <c>Logging:LogLevel</c>. A level configured for the category in
+    /// <see cref="CategoryMinimumLevels"/> (other than <c>Default</c>) always takes precedence, and a recommended
+    /// level never makes a category more verbose than the global minimum level.
+    /// Like every Tjidde filter it runs after the Microsoft.Extensions.Logging filters, so the stricter one wins.
+    /// Default: false.
+    /// </summary>
+    public bool ApplyRecommendedFilters { get; set; }
+
+    /// <summary>
+    /// Turns on <see cref="ApplyRecommendedFilters"/>.
+    /// </summary>
+    /// <returns>These options, for chaining.</returns>
+    public TjiddeLoggerOptions UseRecommendedFilters()
+    {
+        ApplyRecommendedFilters = true;
+        return this;
+    }
+
+    /// <summary>
+    /// Writing entries to rolling files (configuration section <c>TjiddeLogger:File</c>). Off by default.
+    /// Files get the same lines as the console, masked in the same way.
+    /// </summary>
+    public TjiddeFileLoggerOptions File { get; set; } = new();
 }

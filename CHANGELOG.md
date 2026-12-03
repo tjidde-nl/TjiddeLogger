@@ -3,6 +3,23 @@
 All notable changes to Tjidde.Logging are listed here, newest first.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.1.0] - 2026-12-03
+
+### Added
+- File sink: `TjiddeLoggerOptions.File` (`TjiddeFileLoggerOptions`, configuration section `TjiddeLogger:File`, so also environment variables such as `TjiddeLogger__File__Directory`) writes the same lines as the console, masked before they are written, to rolling log files. Off by default (`Enabled = false`); `File.WriteToConsole` (default `true`) keeps the console output. Options: `Directory`, `FileNamePrefix`, `RollingInterval` (`None`, `Hour`, `Day`, `Week`, `Month`; new enum `RollingInterval`), `MaxFileSizeBytes` (numbered files `_001`, `_002`, ... within a period), `UseUtcForFileNames` (default: follows `UseUtcTimestamp`), `RetainedFileMaxAge`, `RetainedFileCountLimit` and `RetainedTotalSizeBytes`.
+  - Rotation is decided on every write from the line's timestamp and the file size, without a timer, so short-lived processes (cron jobs) roll over correctly and a new run continues in the current file of its period. The time comes from the `TimeProvider` (testable with `FakeTimeProvider`).
+  - Retention runs at startup and after every rotation, deletes only files that match the prefix and naming pattern, and never the current file.
+  - Lines are written on the existing background queue; disposing the provider writes the pending lines and closes the file. Files are shared (`FileShare.ReadWrite | FileShare.Delete`) and every line is appended with one write under a system-wide named mutex, so two processes with the same prefix never break each other's lines.
+  - Failures never reach the application: the directory is created when missing; when a file cannot be written the entry goes to the console instead, with one warning on standard error; failed deletions give one warning and logging continues.
+  - Invalid file options throw an `OptionsValidationException` listing every problem when the logger is created; an invalid configuration reload is ignored with a warning on standard error.
+- `TjiddeLoggerOptions.ApplyRecommendedFilters` (default `false`) and `UseRecommendedFilters()`: put `Microsoft.EntityFrameworkCore`, `Microsoft.AspNetCore` and `System.Net.Http` on `Warning` (listed in `TjiddeLoggerOptions.RecommendedFilters`). A level configured for the category in `CategoryMinimumLevels` takes precedence, a recommended level is never more verbose than `Default`/`MinimumLevel`, and the `Logging` filters still apply first, so the stricter level wins. Applies to the console, the file and the sinks.
+
+### Changed
+- Problems of the logger itself (unwritable log file, failed retention, an options reload that could not be applied) are reported once on standard error, prefixed with `[Tjidde.Logging] WARNING:`.
+
+### Notes
+- `CategoryMinimumLevels` prefix matching was verified and is now covered by tests: an exact match, else the longest namespace prefix, else `Default`, else `MinimumLevel`. A prefix matches at a dot boundary (`My.App` matches `My.App.Service`, not `My.Application`). No behavior change; the default `MinimumLevel` stays `Trace`.
+
 ## [2.0.0] - 2026-10-04
 
 ### Added

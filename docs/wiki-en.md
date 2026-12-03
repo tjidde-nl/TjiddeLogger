@@ -13,8 +13,9 @@
 9. [Scopes](#scopes)
 10. [Metrics Entries](#metrics-entries)
 11. [Sinks](#sinks)
-12. [CI/CD (GitHub Actions)](#cicd-github-actions)
-13. [Future Work](#future-work)
+12. [Log Files](#log-files)
+13. [CI/CD (GitHub Actions)](#cicd-github-actions)
+14. [Future Work](#future-work)
 
 ---
 
@@ -293,6 +294,8 @@ builder.Logging.AddTjiddeLogger(options =>
 | `EnableSensitiveDataMasking` | `bool` | `true` | Enables automatic masking of sensitive values. |
 | `MaskPlaceholder` | `string` | `[REDACTED]` | The text used to replace masked values. |
 | `AdditionalSensitiveKeys` | `IList<string>` | `[]` | Extra property names to treat as sensitive. |
+| `ApplyRecommendedFilters` | `bool` | `false` | Puts `Microsoft.EntityFrameworkCore`, `Microsoft.AspNetCore` and `System.Net.Http` on `Warning`; also `UseRecommendedFilters()`. Your own `CategoryMinimumLevels` take precedence. |
+| `File` | `TjiddeFileLoggerOptions` | off | Rolling log files. See [Log Files](#log-files). |
 
 ### JSON output mode (`OutputFormat = Json`)
 
@@ -639,6 +642,35 @@ Keeps the newest `Capacity` entries (default 1000) and drops the oldest. `GetSna
 ### Console off
 
 `WriteToConsole = false` writes only to the sinks, for example in a desktop or terminal UI where console output is not wanted. It can be set in `appsettings.json` (`"TjiddeLogger": { "WriteToConsole": false }`) and applies immediately when the options reload.
+
+---
+
+## Log Files
+
+Besides the console, Tjidde.Logging can write to rolling log files: the same lines (text or JSON, without colors), masked in the same way before they are written, so nothing unmasked ever reaches the disk. It is off by default.
+
+```csharp
+services.AddLogging(l => l.AddTjiddeLogger(o =>
+{
+    o.UseRecommendedFilters();                  // EF Core, ASP.NET Core and HttpClient on Warning
+    o.File.Enabled = true;
+    o.File.Directory = "/var/log/runningcoach";
+    o.File.FileNamePrefix = "ai-worker";
+    o.File.RollingInterval = RollingInterval.Day;
+    o.File.MaxFileSizeBytes = 20 * 1024 * 1024;
+    o.File.RetainedFileMaxAge = TimeSpan.FromDays(30);
+}));
+```
+
+Or from configuration (section `TjiddeLogger:File`, so also as environment variables, for example `TjiddeLogger__File__Directory` in Docker).
+
+- **Rotation without a timer:** for every line the sink picks the file from the line's timestamp (`RollingInterval`: `None`, `Hour`, `Day`, `Week`, `Month`) and the current size (`MaxFileSizeBytes`, then `_001`, `_002`, ...). A short cron run continues in the current file of its period.
+- **Retention** (`RetainedFileMaxAge`, `RetainedFileCountLimit`, `RetainedTotalSizeBytes`) runs at startup and after every rotation, deletes only files of its own prefix pattern and never the active file.
+- **Flush on dispose:** lines go through the same background queue as the console; disposing the `ServiceProvider` writes everything and closes the file.
+- **Never an exception:** the directory is created when missing; when writing fails the line goes to the console, with one warning on standard error.
+- **Several processes:** every line is appended with one write under a system-wide named mutex, so lines of two processes on the same machine never interleave. Across containers or machines a file can end up slightly over `MaxFileSizeBytes`. Tip: give every app its own `FileNamePrefix`.
+
+See the README (section *Writing to files*) for all options.
 
 ---
 

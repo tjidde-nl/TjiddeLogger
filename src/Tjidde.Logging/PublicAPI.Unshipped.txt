@@ -57,3 +57,37 @@ Tjidde.Logging.Sinks.TjiddeLogEntry.RenderedLine.init -> void
 Tjidde.Logging.Sinks.TjiddeLogEntry.Timestamp.get -> System.DateTimeOffset
 Tjidde.Logging.Sinks.TjiddeLogEntry.Timestamp.init -> void
 Tjidde.Logging.Sinks.TjiddeLogEntry.TjiddeLogEntry() -> void
+Tjidde.Logging.Options.RollingInterval
+Tjidde.Logging.Options.RollingInterval.Day = 2 -> Tjidde.Logging.Options.RollingInterval
+Tjidde.Logging.Options.RollingInterval.Hour = 1 -> Tjidde.Logging.Options.RollingInterval
+Tjidde.Logging.Options.RollingInterval.Month = 4 -> Tjidde.Logging.Options.RollingInterval
+Tjidde.Logging.Options.RollingInterval.None = 0 -> Tjidde.Logging.Options.RollingInterval
+Tjidde.Logging.Options.RollingInterval.Week = 3 -> Tjidde.Logging.Options.RollingInterval
+Tjidde.Logging.Options.TjiddeFileLoggerOptions
+Tjidde.Logging.Options.TjiddeFileLoggerOptions.Directory.get -> string?
+Tjidde.Logging.Options.TjiddeFileLoggerOptions.Directory.set -> void
+Tjidde.Logging.Options.TjiddeFileLoggerOptions.Enabled.get -> bool
+Tjidde.Logging.Options.TjiddeFileLoggerOptions.Enabled.set -> void
+Tjidde.Logging.Options.TjiddeFileLoggerOptions.FileNamePrefix.get -> string!
+Tjidde.Logging.Options.TjiddeFileLoggerOptions.FileNamePrefix.set -> void
+Tjidde.Logging.Options.TjiddeFileLoggerOptions.MaxFileSizeBytes.get -> long?
+Tjidde.Logging.Options.TjiddeFileLoggerOptions.MaxFileSizeBytes.set -> void
+Tjidde.Logging.Options.TjiddeFileLoggerOptions.RetainedFileCountLimit.get -> int?
+Tjidde.Logging.Options.TjiddeFileLoggerOptions.RetainedFileCountLimit.set -> void
+Tjidde.Logging.Options.TjiddeFileLoggerOptions.RetainedFileMaxAge.get -> System.TimeSpan?
+Tjidde.Logging.Options.TjiddeFileLoggerOptions.RetainedFileMaxAge.set -> void
+Tjidde.Logging.Options.TjiddeFileLoggerOptions.RetainedTotalSizeBytes.get -> long?
+Tjidde.Logging.Options.TjiddeFileLoggerOptions.RetainedTotalSizeBytes.set -> void
+Tjidde.Logging.Options.TjiddeFileLoggerOptions.RollingInterval.get -> Tjidde.Logging.Options.RollingInterval
+Tjidde.Logging.Options.TjiddeFileLoggerOptions.RollingInterval.set -> void
+Tjidde.Logging.Options.TjiddeFileLoggerOptions.TjiddeFileLoggerOptions() -> void
+Tjidde.Logging.Options.TjiddeFileLoggerOptions.UseUtcForFileNames.get -> bool?
+Tjidde.Logging.Options.TjiddeFileLoggerOptions.UseUtcForFileNames.set -> void
+Tjidde.Logging.Options.TjiddeFileLoggerOptions.WriteToConsole.get -> bool
+Tjidde.Logging.Options.TjiddeFileLoggerOptions.WriteToConsole.set -> void
+Tjidde.Logging.Options.TjiddeLoggerOptions.ApplyRecommendedFilters.get -> bool
+Tjidde.Logging.Options.TjiddeLoggerOptions.ApplyRecommendedFilters.set -> void
+Tjidde.Logging.Options.TjiddeLoggerOptions.File.get -> Tjidde.Logging.Options.TjiddeFileLoggerOptions!
+Tjidde.Logging.Options.TjiddeLoggerOptions.File.set -> void
+Tjidde.Logging.Options.TjiddeLoggerOptions.UseRecommendedFilters() -> Tjidde.Logging.Options.TjiddeLoggerOptions!
+static Tjidde.Logging.Options.TjiddeLoggerOptions.RecommendedFilters.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Microsoft.Extensions.Logging.LogLevel>!

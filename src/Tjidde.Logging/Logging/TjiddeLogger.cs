@@ -244,8 +244,9 @@ internal sealed class TjiddeLogger : ILogger
     }
 
     /// <summary>
-    /// Writes the rendered entry to the console (when <see cref="TjiddeLoggerOptions.WriteToConsole"/> is on)
-    /// and passes it to the sinks. Only masked data reaches either.
+    /// Writes the rendered entry to the console (when <see cref="TjiddeLoggerOptions.WriteToConsole"/> is on), to the
+    /// log file (when <see cref="TjiddeLoggerOptions.File"/> is enabled) and passes it to the sinks. Only masked data
+    /// reaches any of them.
     /// </summary>
     private void Emit(
         TjiddeLoggerConfiguration config,
@@ -259,8 +260,16 @@ internal sealed class TjiddeLogger : ILogger
         string rendered)
     {
         var format = config.Options.OutputFormat;
-        if (config.Options.WriteToConsole)
-            _processor.Enqueue(rendered, format == TjiddeLogOutputFormat.Text ? GetColor(logLevel, eventId) : null);
+        var toConsole = config.WriteToConsole;
+        if (toConsole || config.File is not null)
+        {
+            _processor.Enqueue(
+                rendered,
+                format == TjiddeLogOutputFormat.Text ? GetColor(logLevel, eventId) : null,
+                toConsole,
+                config.File,
+                timestamp);
+        }
 
         if (!_sinks.IsActive)
             return;

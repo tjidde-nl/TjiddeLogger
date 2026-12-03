@@ -23,7 +23,7 @@ public sealed class TjiddeLoggerProvider : ILoggerProvider, ISupportExternalScop
     private readonly IDisposable? _optionsChangeRegistration;
     private readonly object _sync = new();
     private readonly ConcurrentDictionary<string, TjiddeLogger> _loggers = new(StringComparer.OrdinalIgnoreCase);
-    private readonly ConsoleLogProcessor _processor = new();
+    private readonly ConsoleLogProcessor _processor;
     private readonly LogSinkDispatcher _sinks;
     private IExternalScopeProvider _scopeProvider = NoopExternalScopeProvider.Instance;
     private bool _disposed;
@@ -77,12 +77,28 @@ public sealed class TjiddeLoggerProvider : ILoggerProvider, ISupportExternalScop
         ArgumentNullException.ThrowIfNull(timeProvider);
 
         _sinks = new LogSinkDispatcher(sinks);
+        _processor = new ConsoleLogProcessor(new RollingFileWriter(timeProvider));
 
         _customerContextAccessor = customerContextAccessor;
         _maskedKeysAccessor = maskedKeysAccessor;
         _timeProvider = timeProvider;
-        _configuration = new TjiddeLoggerConfigurationHolder(
-            TjiddeLoggerConfiguration.Create(optionsMonitor.CurrentValue, maskedKeysAccessor));
+        TjiddeLoggerConfiguration initial;
+        try
+        {
+            // Invalid file options fail here, at startup, with a message that names every problem.
+            initial = TjiddeLoggerConfiguration.Create(optionsMonitor.CurrentValue, maskedKeysAccessor);
+        }
+        catch (Exception)
+        {
+            _processor.Dispose();
+            throw;
+        }
+
+        _configuration = new TjiddeLoggerConfigurationHolder(initial);
+
+        // Create the log directory and apply retention once at startup, on the writer thread.
+        if (initial.File is { } file)
+            _processor.PrepareFile(file);
 
         // Options changes (for example appsettings.json with reloadOnChange) apply to existing loggers immediately
         _optionsChangeRegistration = optionsMonitor.OnChange(OnOptionsChanged);
@@ -149,9 +165,10 @@ public sealed class TjiddeLoggerProvider : ILoggerProvider, ISupportExternalScop
         {
             updated = TjiddeLoggerConfiguration.Create(options, _maskedKeysAccessor);
         }
-        catch (Exception)
+        catch (Exception exception)
         {
             // Keep logging with the previous configuration rather than fail the configuration reload.
+            InternalWarnings.Write($"the changed options were not applied, logging continues with the previous options: {exception.Message}");
             return;
         }
 
@@ -166,6 +183,10 @@ public sealed class TjiddeLoggerProvider : ILoggerProvider, ISupportExternalScop
 
             previous = _configuration.Exchange(updated);
         }
+
+        // New file settings (or the sink turned on): new directory, new retention.
+        if (updated.File is { } file && !file.Equals(previous.File))
+            _processor.PrepareFile(file);
 
         previous.Dispose();
     }
